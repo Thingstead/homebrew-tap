@@ -1,12 +1,35 @@
-# [Project Name]
+# jwill824/homebrew-tap
 
-> [Short description]
+Homebrew tap for tools by [@jwill824](https://github.com/jwill824).
 
-See [docs/README.md](docs/README.md) for full documentation.
+## Setup
 
-## Using this template
+```bash
+brew tap jwill824/tap
+```
 
-Click **"Use this template"** above to create a new repository with this scaffold.
+## Tools
 
-When provisioning via [github-repo-factory](https://github.com/jwill824/github-repo-factory),
-enable `speckit_enabled` to automatically layer the copilot-kit submodule on top.
+| Formula | Description |
+|---|---|
+| `git-shelf` | Personal file overlay manager for git — carry your changes across branches |
+
+## Install
+
+```bash
+brew install git-shelf
+```
+
+## Update
+
+```bash
+brew update
+brew upgrade
+```
+
+## Uninstall
+
+```bash
+brew uninstall git-shelf
+brew untap jwill824/tap
+```
