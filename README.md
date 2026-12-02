@@ -1,11 +1,11 @@
-# jwill824/homebrew-tap
+# Thingstead/homebrew-tap
 
-Homebrew tap for tools by [@jwill824](https://github.com/jwill824).
+Homebrew tap for tools published by [Thingstead](https://github.com/Thingstead).
 
 ## Setup
 
 ```bash
-brew tap jwill824/tap
+brew tap thingstead/tap
 ```
 
 ## Tools
@@ -31,5 +31,5 @@ brew upgrade
 
 ```bash
 brew uninstall git-shelf
-brew untap jwill824/tap
+brew untap thingstead/tap
 ```
