@@ -1,0 +1,66 @@
+name: Sync git-shelf formula
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: sync-git-shelf
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: macos-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      checksum: ${{ steps.release.outputs.checksum }}
+      changed: ${{ steps.release.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(gh api repos/Thingstead/git-shelf/releases/latest --jq .tag_name)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          curl -fsSL --retry 3 "https://github.com/Thingstead/git-shelf/archive/refs/tags/$tag.tar.gz" -o "$RUNNER_TEMP/source.tar.gz"
+          checksum=$(shasum -a 256 "$RUNNER_TEMP/source.tar.gz" | cut -d' ' -f1)
+          ruby scripts/update-git-shelf.rb "$tag" "$checksum"
+          changed=false
+          if ! git diff --quiet -- Formula/git-shelf.rb; then changed=true; fi
+          printf 'tag=%s\nchecksum=%s\nchanged=%s\n' "$tag" "$checksum" "$changed" >> "$GITHUB_OUTPUT"
+      - name: Install and test the proposed formula
+        if: steps.release.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          brew tap thingstead/tap
+          cp Formula/git-shelf.rb "$(brew --repo thingstead/tap)/Formula/git-shelf.rb"
+          brew install thingstead/tap/git-shelf
+          brew test thingstead/tap/git-shelf
+
+  publish:
+    needs: verify
+    if: needs.verify.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - env:
+          TAG: ${{ needs.verify.outputs.tag }}
+          CHECKSUM: ${{ needs.verify.outputs.checksum }}
+        run: |
+          ruby scripts/update-git-shelf.rb "$TAG" "$CHECKSUM"
+          git diff --quiet -- Formula/git-shelf.rb && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Formula/git-shelf.rb
+          git commit -m "Update git-shelf formula to $TAG"
+          git push origin HEAD:main
